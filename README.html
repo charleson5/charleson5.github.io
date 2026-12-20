@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Matt Hansen - Portfolio</title>
+  <!-- Google Font: ADLaM Display & Inter for clean subtitle contrast -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=ADLaM+Display&family=Inter:wght@400&display=swap" rel="stylesheet">
+  
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    /* Hide native cursor on desktop devices with a mouse/trackpad */
+    @media (hover: hover) and (pointer: fine) {
+      html, body, * {
+        cursor: none !important;
+      }
+    }
+
+    body {
+      background-color: #0b0f19;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow: hidden;
+      padding: 1.5rem;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* Background Canvas for Swirling Stars & Shooting Stars */
+    #bg-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Foreground Canvas for Blue Spark Cursor & Fireworks */
+    #fx-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 9999;
+    }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    /* Soft GPU-composited ambient glow behind the title */
+    .container::before {
+      content: "";
+      position: absolute;
+      width: 75%;
+      height: 60%;
+      top: 10%;
+      background: radial-gradient(circle, rgba(56, 189, 248, 0.16) 0%, rgba(56, 189, 248, 0) 70%);
+      filter: blur(28px);
+      pointer-events: none;
+      z-index: 0;
+      animation: ambientGlow 6s ease-in-out infinite;
+    }
+
+    /* Wrapper handles the one-time spring entrance smoothly */
+    .title-entrance {
+      position: relative;
+      z-index: 1;
+      animation: titleEntrance 1.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    /* Main Title Row handles the continuous weightless float */
+    .main-title {
+      font-family: 'ADLaM Display', system-ui, sans-serif;
+      font-size: clamp(2.8rem, 8vw, 6.5rem);
+      line-height: 1.1;
+      letter-spacing: 0.02em;
+      display: inline-flex;
+      align-items: baseline;
+      will-change: transform;
+      animation: gentleFloat 6s ease-in-out infinite;
+    }
+
+    /* Shared Shimmering Gradient */
+    .title-text,
+    .dot {
+      background: linear-gradient(
+        90deg, 
+        #ffffff 0%, 
+        #bae6fd 25%, 
+        #38bdf8 50%, 
+        #bae6fd 75%, 
+        #ffffff 100%
+      );
+      background-size: 200% auto;
+      color: transparent;
+      -webkit-background-clip: text;
+      background-clip: text;
+      animation: gradientFlow 5s linear infinite;
+    }
+
+    /* Prevents the "g" descender from clipping */
+    .title-text {
+      padding-bottom: 0.25em;
+      margin-bottom: -0.25em;
+    }
+
+    /* Animated Ellipses Wrapper */
+    .dots {
+      display: inline-flex;
+      width: 1.15em;
+      margin-left: 0.04em;
+    }
+
+    /* Individual Fluid Spring Dots */
+    .dot {
+      display: inline-block;
+      opacity: 0;
+      will-change: transform, opacity;
+      animation: 
+        gradientFlow 5s linear infinite,
+        dotSpringSwoosh 3s infinite;
+    }
+
+    .dot:nth-child(1) { animation-delay: 0s, 0.25s; }
+    .dot:nth-child(2) { animation-delay: 0s, 0.42s; }
+    .dot:nth-child(3) { animation-delay: 0s, 0.59s; }
+
+    /* Subtitle Wrapper */
+    .subtitle-mask {
+      position: relative;
+      z-index: 1;
+      overflow: hidden;
+      padding: 0.25rem 1rem;
+    }
+
+    /* Subtitle */
+    .subtitle {
+      font-family: 'Inter', sans-serif;
+      font-size: clamp(1.05rem, 2.5vw, 1.5rem);
+      font-weight: 400;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #94a3b8;
+      will-change: transform, opacity;
+      animation: periodicSwoosh 8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+    }
+
+    /* Keyframes */
+    @keyframes gradientFlow {
+      0% { background-position: 0% center; }
+      100% { background-position: 200% center; }
+    }
+
+    @keyframes titleEntrance {
+      0% {
+        opacity: 0;
+        transform: translate3d(0, 24px, 0) scale(0.97);
+      }
+      100% {
+        opacity: 1;
+        transform: translate3d(0, 0, 0) scale(1);
+      }
+    }
+
+    @keyframes gentleFloat {
+      0%, 100% { transform: translate3d(0, 0, 0); }
+      50% { transform: translate3d(0, -6px, 0); }
+    }
+
+    @keyframes ambientGlow {
+      0%, 100% { opacity: 0.65; transform: scale(0.96); }
+      50% { opacity: 1; transform: scale(1.05); }
+    }
+
+    @keyframes dotSpringSwoosh {
+      0%, 6% {
+        opacity: 0;
+        transform: translate3d(0, 0.35em, 0) scale(0.4);
+        animation-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1);
+      }
+      30% {
+        opacity: 1;
+        transform: translate3d(0, 0, 0) scale(1);
+      }
+      62% {
+        opacity: 1;
+        transform: translate3d(0, 0, 0) scale(1);
+        animation-timing-function: cubic-bezier(0.36, 0, 0.66, -0.56);
+      }
+      88%, 100% {
+        opacity: 0;
+        transform: translate3d(0, -0.38em, 0) scale(0.4);
+      }
+    }
+
+    @keyframes periodicSwoosh {
+      0%, 6% { opacity: 0; transform: translate3d(0, 100%, 0); }
+      16%, 76% { opacity: 1; transform: translate3d(0, 0, 0); }
+      86%, 100% { opacity: 0; transform: translate3d(0, -100%, 0); }
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="bg-canvas"></canvas>
+  <canvas id="fx-canvas"></canvas>
+
+  <main class="container">
+    <div class="title-entrance">
+      <h1 class="main-title">
+        <span class="title-text">Work in Progress</span><span class="dots"><span class="dot">.</span><span class="dot">.</span><span class="dot">.</span></span>
+      </h1>
+    </div>
+    <div class="subtitle-mask">
+      <p class="subtitle">Matt Hansen - Portfolio</p>
+    </div>
+  </main>
+
+  <script>
+    (() => {
+      const bgCanvas = document.getElementById('bg-canvas');
+      const bgCtx = bgCanvas.getContext('2d');
+
+      const fxCanvas = document.getElementById('fx-canvas');
+      const ctx = fxCanvas.getContext('2d');
+
+      // Exact color stops from the title gradient
+      const PALETTE = [
+        { r: 255, g: 255, b: 255 }, // #ffffff
+        { r: 186, g: 230, b: 253 }, // #bae6fd
+        { r: 56,  g: 189, b: 248 }  // #38bdf8
+      ];
+
+      let width = 0;
+      let height = 0;
+      let dpr = 1;
+
+      function resize() {
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        width = window.innerWidth;
+        height = window.innerHeight;
+
+        bgCanvas.width = width * dpr;
+        bgCanvas.height = height * dpr;
+        bgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        fxCanvas.width = width * dpr;
+        fxCanvas.height = height * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      window.addEventListener('resize', resize);
+      resize();
+
+      // Helper: interpolate along the title gradient (t from 0 to 1)
+      function getGradientRGB(t) {
+        const clamped = Math.max(0, Math.min(1, t));
+        if (clamped < 0.5) {
+          const k = clamped * 2;
+          return {
+            r: Math.round(PALETTE[0].r + (PALETTE[1].r - PALETTE[0].r) * k),
+            g: Math.round(PALETTE[0].g + (PALETTE[1].g - PALETTE[0].g) * k),
+            b: Math.round(PALETTE[0].b + (PALETTE[1].b - PALETTE[0].b) * k)
+          };
+        } else {
+          const k = (clamped - 0.5) * 2;
+          return {
+            r: Math.round(PALETTE[1].r + (PALETTE[2].r - PALETTE[1].r) * k),
+            g: Math.round(PALETTE[1].g + (PALETTE[2].g - PALETTE[1].g) * k),
+            b: Math.round(PALETTE[1].b + (PALETTE[2].b - PALETTE[1].b) * k)
+          };
+        }
+      }
+
+      // Initialize swirling stars with varied prominence (subtle dust -> glowing beacons)
+      const STAR_COUNT = 125;
+      const stars = Array.from({ length: STAR_COUNT }, () => {
+        const roll = Math.random();
+        let tier, size, baseAlpha, normR, rgb;
+
+        if (roll > 0.91) {
+          // Less subtle: prominent bright beacon stars with halos & glints
+          tier = 'bright';
+          size = 1.85 + Math.random() * 0.85;
+          baseAlpha = 0.72 + Math.random() * 0.25;
+          normR = 0.16 + Math.random() * 0.82; // Keep clear of the dead-center title
+          rgb = getGradientRGB(Math.random() * 0.65); // Lean toward white & sky blue
+        } else if (roll > 0.70) {
+          // Medium prominence stars
+          tier = 'medium';
+          size = 1.2 + Math.random() * 0.6;
+          baseAlpha = 0.42 + Math.random() * 0.28;
+          normR = 0.1 + Math.random() * 0.9;
+          rgb = getGradientRGB(Math.random());
+        } else {
+          // Subtle background star dust
+          tier = 'dust';
+          size = 0.55 + Math.random() * 0.65;
+          baseAlpha = 0.12 + Math.random() * 0.22;
+          normR = 0.06 + Math.pow(Math.random(), 0.78) * 0.95;
+          rgb = getGradientRGB(0.25 + Math.random() * 0.75);
+        }
+
+        return {
+          tier,
+          normR,
+          angle: Math.random() * Math.PI * 2,
+          angularSpeed: 0.00015 + (1 - normR) * 0.00024,
+          size,
+          baseAlpha,
+          twinkleSpeed: tier === 'bright'
+            ? 0.0014 + Math.random() * 0.0022
+            : 0.0007 + Math.random() * 0.0016,
+          twinklePhase: Math.random() * Math.PI * 2,
+          driftPhase: Math.random() * Math.PI * 2,
+          rgb
+        };
+      });
+
+      // Shooting stars state
+      const shootingStars = [];
+      let nextShootingStarTime = 1400; // First shooting star glides by ~1.4s after load
+
+      function spawnShootingStar() {
+        const fromLeft = Math.random() > 0.35;
+        const startX = fromLeft
+          ? Math.random() * width * 0.65
+          : width * (0.35 + Math.random() * 0.65);
+        const startY = Math.random() * height * 0.42 - 20;
+
+        // Graceful diagonal trajectory across the sky
+        const baseAngle = fromLeft
+          ? (Math.PI * (0.14 + Math.random() * 0.14))   // Down-right (~25° to 50°)
+          : (Math.PI * (0.72 + Math.random() * 0.14));  // Down-left (~130° to 155°)
+
+        const speed = 11 + Math.random() * 6.5;
+
+        shootingStars.push({
+          x: startX,
+          y: startY,
+          vx: Math.cos(baseAngle) * speed,
+          vy: Math.sin(baseAngle) * speed,
+          tailLength: 95 + Math.random() * 85,
+          thickness: 1.4 + Math.random() * 0.9,
+          maxAlpha: 0.65 + Math.random() * 0.3,
+          age: 0,
+          life: 44 + Math.random() * 24
+        });
+      }
+
+      const pointer = {
+        x: -100,
+        y: -100,
+        prevX: -100,
+        prevY: -100,
+        active: false,
+        isTouch: false,
+        pulse: 0
+      };
+
+      const parallax = { x: 0, y: 0 };
+      const sparks = [];
+      const shockwaves = [];
+
+      // Draw swirling background stars & periodic shooting stars
+      function drawBackgroundSky(time) {
+        bgCtx.globalCompositeOperation = 'source-over';
+        bgCtx.clearRect(0, 0, width, height);
+        bgCtx.globalCompositeOperation = 'lighter';
+
+        const targetPx = pointer.active && !pointer.isTouch
+          ? ((pointer.x / width) - 0.5) * -14
+          : 0;
+        const targetPy = pointer.active && !pointer.isTouch
+          ? ((pointer.y / height) - 0.5) * -14
+          : 0;
+        parallax.x += (targetPx - parallax.x) * 0.03;
+        parallax.y += (targetPy - parallax.y) * 0.03;
+
+        const cx = width * 0.5 + parallax.x;
+        const cy = height * 0.5 + parallax.y;
+        const maxR = Math.hypot(width, height) * 0.56;
+
+        // 1. Swirling stars (subtle dust -> prominent beacon stars)
+        for (let i = 0; i < stars.length; i++) {
+          const s = stars[i];
+          s.angle += s.angularSpeed;
+
+          const radialWave = Math.sin(time * 0.00035 + s.driftPhase) * 6;
+          const r = s.normR * maxR + radialWave;
+
+          const x = cx + Math.cos(s.angle) * r;
+          const y = cy + Math.sin(s.angle) * r;
+
+          if (x < -20 || x > width + 20 || y < -20 || y > height + 20) continue;
+
+          const twinkleWave = Math.sin(time * s.twinkleSpeed + s.twinklePhase);
+          const twinkle = s.tier === 'bright'
+            ? 0.72 + 0.28 * twinkleWave
+            : 0.65 + 0.35 * twinkleWave;
+          const alpha = s.baseAlpha * twinkle;
+          const { r: cr, g: cg, b: cb } = s.rgb;
+
+          if (s.tier === 'bright') {
+            // Soft wide electric-blue aura
+            const haloR = s.size * 5.8;
+            const glow = bgCtx.createRadialGradient(x, y, 0, x, y, haloR);
+            glow.addColorStop(0, `rgba(255, 255, 255, ${alpha * 0.7})`);
+            glow.addColorStop(0.3, `rgba(${cr}, ${cg}, ${cb}, ${alpha * 0.42})`);
+            glow.addColorStop(1, `rgba(${cr}, ${cg}, ${cb}, 0)`);
+            bgCtx.fillStyle = glow;
+            bgCtx.beginPath();
+            bgCtx.arc(x, y, haloR, 0, Math.PI * 2);
+            bgCtx.fill();
+
+            // Delicate 4-point star glint
+            const glintLen = s.size * (2.6 + twinkleWave * 0.9);
+            bgCtx.strokeStyle = `rgba(${cr}, ${cg}, ${cb}, ${alpha * 0.55})`;
+            bgCtx.lineWidth = 0.85;
+            bgCtx.beginPath();
+            bgCtx.moveTo(x - glintLen, y);
+            bgCtx.lineTo(x + glintLen, y);
+            bgCtx.moveTo(x, y - glintLen);
+            bgCtx.lineTo(x, y + glintLen);
+            bgCtx.stroke();
+          } else if (s.tier === 'medium') {
+            // Subtle soft halo
+            const haloR = s.size * 3.6;
+            const glow = bgCtx.createRadialGradient(x, y, 0, x, y, haloR);
+            glow.addColorStop(0, `rgba(${cr}, ${cg}, ${cb}, ${alpha * 0.48})`);
+            glow.addColorStop(1, `rgba(${cr}, ${cg}, ${cb}, 0)`);
+            bgCtx.fillStyle = glow;
+            bgCtx.beginPath();
+            bgCtx.arc(x, y, haloR, 0, Math.PI * 2);
+            bgCtx.fill();
+          }
+
+          // Star core
+          bgCtx.fillStyle = s.tier === 'bright'
+            ? `rgba(255, 255, 255, ${alpha})`
+            : `rgba(${cr}, ${cg}, ${cb}, ${alpha})`;
+          bgCtx.beginPath();
+          bgCtx.arc(x, y, s.size, 0, Math.PI * 2);
+          bgCtx.fill();
+        }
+
+        // 2. Spawn & render shooting stars
+        if (time >= nextShootingStarTime) {
+          spawnShootingStar();
+          nextShootingStarTime = time + 2600 + Math.random() * 3800;
+        }
+
+        for (let i = shootingStars.length - 1; i >= 0; i--) {
+          const st = shootingStars[i];
+          st.age++;
+          const progress = st.age / st.life;
+
+          if (progress >= 1) {
+            shootingStars.splice(i, 1);
+            continue;
+          }
+
+          st.x += st.vx;
+          st.y += st.vy;
+
+          // Smooth fade-in and burn-out envelope
+          const envelope = Math.sin(progress * Math.PI);
+          const alpha = st.maxAlpha * Math.pow(envelope, 0.75);
+
+          const speed = Math.hypot(st.vx, st.vy);
+          const dirX = st.vx / speed;
+          const dirY = st.vy / speed;
+
+          // Grow tail smoothly at launch
+          const currentTail = st.tailLength * Math.min(1, progress * 3.5);
+          const tailX = st.x - dirX * currentTail;
+          const tailY = st.y - dirY * currentTail;
+
+          // Gradient tail: #ffffff -> #bae6fd -> #38bdf8 -> transparent
+          const tailGrad = bgCtx.createLinearGradient(st.x, st.y, tailX, tailY);
+          tailGrad.addColorStop(0, `rgba(255, 255, 255, ${alpha})`);
+          tailGrad.addColorStop(0.28, `rgba(186, 230, 253, ${alpha * 0.75})`);
+          tailGrad.addColorStop(0.65, `rgba(56, 189, 248, ${alpha * 0.32})`);
+          tailGrad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+
+          bgCtx.strokeStyle = tailGrad;
+          bgCtx.lineWidth = st.thickness;
+          bgCtx.lineCap = 'round';
+          bgCtx.beginPath();
+          bgCtx.moveTo(st.x, st.y);
+          bgCtx.lineTo(tailX, tailY);
+          bgCtx.stroke();
+
+          // Luminous shooting star head
+          const headGlow = bgCtx.createRadialGradient(st.x, st.y, 0, st.x, st.y, st.thickness * 4.5);
+          headGlow.addColorStop(0, `rgba(255, 255, 255, ${alpha})`);
+          headGlow.addColorStop(0.4, `rgba(186, 230, 253, ${alpha * 0.55})`);
+          headGlow.addColorStop(1, 'rgba(56, 189, 248, 0)');
+          bgCtx.fillStyle = headGlow;
+          bgCtx.beginPath();
+          bgCtx.arc(st.x, st.y, st.thickness * 4.5, 0, Math.PI * 2);
+          bgCtx.fill();
+        }
+      }
+
+      // Spawn small trailing sparks when moving the cursor
+      function spawnCursorTrail(x, y, vx, vy) {
+        const count = Math.min(3, Math.floor(Math.hypot(vx, vy) / 6) + 1);
+        for (let i = 0; i < count; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = Math.random() * 0.9 + 0.2;
+          sparks.push({
+            x: x + (Math.random() - 0.5) * 3,
+            y: y + (Math.random() - 0.5) * 3,
+            px: x,
+            py: y,
+            vx: Math.cos(angle) * speed - vx * 0.08,
+            vy: Math.sin(angle) * speed - vy * 0.08,
+            gravity: 0.02,
+            drag: 0.95,
+            age: 0,
+            life: 18 + Math.random() * 14,
+            size: 1.2 + Math.random() * 1.1,
+            colorOffset: Math.random() * 0.35
+          });
+        }
+      }
+
+      // Trigger a full blue-gradient firework burst on click/tap
+      function spawnFirework(x, y) {
+        pointer.pulse = 1;
+
+        shockwaves.push({
+          x,
+          y,
+          radius: 2,
+          maxRadius: 68 + Math.random() * 24,
+          age: 0,
+          life: 24
+        });
+
+        const particleCount = 58;
+        for (let i = 0; i < particleCount; i++) {
+          const baseAngle = (Math.PI * 2 * i) / particleCount;
+          const angle = baseAngle + (Math.random() - 0.5) * 0.18;
+
+          const isOuter = i % 3 !== 0;
+          const speed = isOuter
+            ? 3.4 + Math.random() * 3.8
+            : 1.2 + Math.random() * 2.4;
+
+          sparks.push({
+            x,
+            y,
+            px: x,
+            py: y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            gravity: 0.065,
+            drag: 0.955,
+            age: 0,
+            life: 36 + Math.random() * 22,
+            size: isOuter ? 2.1 + Math.random() * 1.1 : 1.5 + Math.random() * 0.9,
+            colorOffset: Math.random() * 0.2
+          });
+        }
+      }
+
+      window.addEventListener('pointermove', (e) => {
+        if (e.pointerType === 'touch') {
+          pointer.isTouch = true;
+          return;
+        }
+        pointer.isTouch = false;
+        if (!pointer.active) {
+          pointer.prevX = e.clientX;
+          pointer.prevY = e.clientY;
+        } else {
+          pointer.prevX = pointer.x;
+          pointer.prevY = pointer.y;
+        }
+        pointer.x = e.clientX;
+        pointer.y = e.clientY;
+        pointer.active = true;
+
+        const vx = pointer.x - pointer.prevX;
+        const vy = pointer.y - pointer.prevY;
+        if (Math.hypot(vx, vy) > 1.5) {
+          spawnCursorTrail(pointer.x, pointer.y, vx, vy);
+        }
+      });
+
+      window.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'touch') {
+          pointer.isTouch = true;
+        } else {
+          pointer.x = e.clientX;
+          pointer.y = e.clientY;
+          pointer.active = true;
+        }
+        spawnFirework(e.clientX, e.clientY);
+      });
+
+      document.addEventListener('mouseleave', () => {
+        pointer.active = false;
+      });
+
+      // Draw the electric blue spark cursor
+      function drawCursorSpark(time) {
+        if (!pointer.active || pointer.isTouch) return;
+
+        const { x, y } = pointer;
+        pointer.pulse *= 0.88;
+        const scale = 1 + pointer.pulse * 0.65;
+
+        ctx.save();
+        ctx.translate(x, y);
+
+        const glowRadius = 22 * scale;
+        const grad = ctx.createRadialGradient(0, 0, 0, 0, 0, glowRadius);
+        grad.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
+        grad.addColorStop(0.28, 'rgba(186, 230, 253, 0.55)');
+        grad.addColorStop(0.65, 'rgba(56, 189, 248, 0.18)');
+        grad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(0, 0, glowRadius, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.rotate(time * 0.0022);
+        const flareLen = (11 + Math.sin(time * 0.008) * 1.8) * scale;
+        ctx.strokeStyle = 'rgba(186, 230, 253, 0.85)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(-flareLen, 0);
+        ctx.lineTo(flareLen, 0);
+        ctx.moveTo(0, -flareLen);
+        ctx.lineTo(0, flareLen);
+        ctx.stroke();
+
+        ctx.rotate(Math.PI / 4);
+        const diagLen = flareLen * 0.48;
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.7)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(-diagLen, 0);
+        ctx.lineTo(diagLen, 0);
+        ctx.moveTo(0, -diagLen);
+        ctx.lineTo(0, diagLen);
+        ctx.stroke();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(0, 0, 2.2 * scale, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+      }
+
+      function animate(time) {
+        // 1. Render swirling stars (varied prominence) + periodic shooting stars
+        drawBackgroundSky(time);
+
+        // 2. Render foreground click shockwaves, fireworks, and spark cursor
+        ctx.clearRect(0, 0, width, height);
+        ctx.globalCompositeOperation = 'lighter';
+
+        for (let i = shockwaves.length - 1; i >= 0; i--) {
+          const sw = shockwaves[i];
+          sw.age++;
+          const progress = sw.age / sw.life;
+          if (progress >= 1) {
+            shockwaves.splice(i, 1);
+            continue;
+          }
+
+          const eased = 1 - Math.pow(1 - progress, 3);
+          const currentRadius = sw.radius + (sw.maxRadius - sw.radius) * eased;
+          const alpha = (1 - progress) * 0.45;
+          const rgb = getGradientRGB(progress);
+
+          ctx.strokeStyle = `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${alpha})`;
+          ctx.lineWidth = 2 * (1 - progress);
+          ctx.beginPath();
+          ctx.arc(sw.x, sw.y, currentRadius, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        for (let i = sparks.length - 1; i >= 0; i--) {
+          const p = sparks[i];
+          p.age++;
+          const progress = p.age / p.life;
+          if (progress >= 1) {
+            sparks.splice(i, 1);
+            continue;
+          }
+
+          p.px = p.x;
+          p.py = p.y;
+          p.vx *= p.drag;
+          p.vy = p.vy * p.drag + p.gravity;
+          p.x += p.vx;
+          p.y += p.vy;
+
+          const colorProgress = Math.min(1, progress * 1.15 + p.colorOffset);
+          const rgb = getGradientRGB(colorProgress);
+          const alpha = Math.pow(1 - progress, 1.4);
+
+          ctx.strokeStyle = `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${alpha})`;
+          ctx.lineWidth = p.size * (1 - progress * 0.5);
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(p.px, p.py);
+          ctx.lineTo(p.x, p.y);
+          ctx.stroke();
+
+          ctx.fillStyle = `rgba(255, 255, 255, ${alpha * 0.85})`;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size * 0.45 * (1 - progress), 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        drawCursorSpark(time);
+
+        requestAnimationFrame(animate);
+      }
+
+      requestAnimationFrame(animate);
+    })();
+  </script>
+
+</body>
+</html>
